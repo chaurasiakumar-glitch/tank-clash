@@ -1,0 +1,13 @@
+{
+  "name": "Tank Clash",
+  "short_name": "Tank Clash",
+  "start_url": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#16213e",
+  "theme_color": "#16213e",
+  "icons": [
+    { "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

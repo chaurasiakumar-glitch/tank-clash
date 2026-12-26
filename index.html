@@ -1,0 +1,1322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Tank Clash</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tank Clash">
+<meta name="theme-color" content="#16213e">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#16213e; --panel:#1f2b50; --panel2:#283766; --ink:#f4f6ff; --muted:#a9b3d6;
+  --accent:#ffcc29; --red:#ff5252; --green:#3ddc84; --blue:#40a9ff;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:Nunito,system-ui,sans-serif;overflow:hidden;touch-action:manipulation}
+h1,h2,h3,.title-font{font-family:"Lilita One",Nunito,sans-serif;font-weight:400;letter-spacing:.5px;margin:0}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+.screen{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));overflow-y:auto;overflow-x:hidden}
+.screen.show{display:flex}
+.btn{background:var(--panel2);padding:14px 26px;border-radius:16px;font-weight:900;font-size:20px;box-shadow:0 5px 0 rgba(0,0,0,.35);transition:transform .08s}
+.btn:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.35)}
+.btn.primary{background:var(--accent);color:#2a1d00}
+.btn.green{background:var(--green);color:#03250f}
+.btn.red{background:var(--red);color:#fff}
+.btn.small{padding:9px 16px;font-size:16px;border-radius:12px}
+.btn:disabled{opacity:.4;pointer-events:none}
+.stack{display:flex;flex-direction:column;gap:14px;align-items:stretch;min-width:min(320px,90vw)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:center}
+
+/* Title */
+#title{background:radial-gradient(ellipse at 50% 120%,#ff8a3d 0%,#b03a6e 35%,#16213e 75%)}
+.logo{font-size:clamp(56px,11vw,120px);line-height:.9;text-align:center;color:var(--accent);text-shadow:0 6px 0 #a3410f,0 12px 30px rgba(0,0,0,.5);transform:rotate(-3deg)}
+.logo small{display:block;font-size:.32em;color:#fff;text-shadow:0 3px 0 #000;margin-top:8px;transform:rotate(2deg)}
+.title-tanks{font-size:64px;margin:10px 0 24px;display:flex;gap:120px}
+.title-tanks span{display:inline-block;animation:bob 1.6s ease-in-out infinite}
+.title-tanks span:last-child{transform:scaleX(-1);animation-delay:.8s}
+@keyframes bob{50%{translate:0 -10px}}
+.corner{position:absolute;top:max(14px,env(safe-area-inset-top));right:16px}
+
+/* Panels */
+.card{background:var(--panel);border-radius:22px;padding:22px;box-shadow:0 10px 30px rgba(0,0,0,.35);width:min(820px,96vw)}
+.card h2{font-size:34px;margin-bottom:14px;text-align:center}
+.field{margin:12px 0}
+.field label.lab{display:block;color:var(--muted);font-weight:900;font-size:14px;text-transform:uppercase;letter-spacing:1px;margin-bottom:6px}
+.seg{display:flex;flex-wrap:wrap;gap:8px}
+.seg button{background:var(--panel2);padding:10px 16px;border-radius:12px;font-weight:900;font-size:16px}
+.seg button.on{background:var(--accent);color:#2a1d00}
+.players{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:640px){.players{grid-template-columns:1fr}}
+.pbox{background:var(--panel2);border-radius:16px;padding:14px;border:3px solid transparent}
+.pbox h3{font-size:22px;margin-bottom:8px}
+.pbox input{width:100%;font:inherit;font-weight:900;font-size:18px;padding:10px 12px;border-radius:10px;border:0;background:#101830;color:#fff;user-select:text;-webkit-user-select:text}
+.swatches{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.swatch{width:34px;height:34px;border-radius:50%;border:3px solid transparent}
+.swatch.on{border-color:#fff;box-shadow:0 0 0 2px #000}
+.actions{display:flex;justify-content:space-between;gap:10px;margin-top:18px;flex-wrap:wrap}
+
+/* How to */
+.howto{line-height:1.5;font-size:17px}
+.howto ul{padding-left:22px;margin:6px 0}
+.howto kbd{background:#0f1730;border-radius:6px;padding:1px 7px;font-family:inherit;font-weight:900;border-bottom:2px solid #000}
+.wgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
+.wcard{background:var(--panel2);border-radius:14px;padding:10px;text-align:left;position:relative;border:3px solid transparent;transition:transform .1s}
+.wcard .ic{font-size:30px;line-height:1}
+.wcard .nm{font-weight:900;font-size:16px;margin-top:4px}
+.wcard .ds{font-size:13px;color:var(--muted);margin-top:2px}
+.wcard .stars{position:absolute;top:8px;right:10px;font-size:11px;color:var(--accent)}
+button.wcard:active{transform:scale(.96)}
+.wcard.taken{opacity:.25;pointer-events:none}
+
+/* Draft */
+#draft .card{width:min(1000px,98vw)}
+.draft-head{text-align:center;font-size:22px;font-weight:900;margin-bottom:6px;min-height:32px}
+.picks{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+.pickcol{background:#141d3a;border-radius:14px;padding:10px;min-height:70px;border:3px solid transparent}
+.pickcol.active{border-color:var(--accent)}
+.pickcol h3{font-size:18px;margin-bottom:6px}
+.pickcol .chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{background:var(--panel2);border-radius:999px;padding:4px 10px;font-weight:900;font-size:14px;animation:pop .25s}
+@keyframes pop{from{transform:scale(.3)}}
+
+/* Battle */
+#battle{padding:0;justify-content:flex-start;align-items:stretch;background:#000}
+.topbar{display:flex;align-items:center;gap:8px;padding:max(6px,env(safe-area-inset-top)) 10px 6px;background:#0d1530;flex:0 0 auto}
+.pscore{display:flex;align-items:center;gap:8px;background:var(--panel);border-radius:12px;padding:6px 12px;min-width:0;flex:1;border:3px solid transparent;transition:border-color .2s}
+.pscore.turn{border-color:var(--accent)}
+.pscore .dot{width:16px;height:16px;border-radius:50%;flex:0 0 auto}
+.pscore .nm{font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:16px}
+.pscore .sc{margin-left:auto;font-family:"Lilita One";font-size:26px}
+.pscore .left{font-size:12px;color:var(--muted);white-space:nowrap}
+.pscore.right{flex-direction:row-reverse}
+.pscore.right .sc{margin-left:0;margin-right:auto}
+.mid{display:flex;flex-direction:column;align-items:center;min-width:120px}
+.wind{font-weight:900;font-size:15px;white-space:nowrap}
+.windbar{width:110px;height:8px;background:#26345f;border-radius:4px;position:relative;margin-top:3px;overflow:hidden}
+.windbar i{position:absolute;top:0;bottom:0;background:var(--blue)}
+.iconbtn{background:var(--panel2);width:42px;height:42px;border-radius:12px;font-size:20px;flex:0 0 auto}
+.stage{position:relative;flex:1 1 auto;min-height:0}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.banner{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);font-family:"Lilita One";font-size:clamp(34px,6vw,64px);text-align:center;pointer-events:none;text-shadow:0 4px 0 #000,0 8px 24px rgba(0,0,0,.6);opacity:0;white-space:nowrap}
+.banner.show{animation:ban 1.3s ease-out forwards}
+.banner small{display:block;font-size:.4em;color:#fff}
+@keyframes ban{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}25%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0}}
+.hud{display:flex;gap:8px;align-items:stretch;justify-content:center;flex-wrap:wrap;padding:8px 10px max(8px,env(safe-area-inset-bottom));background:#0d1530;flex:0 0 auto}
+.ctl{background:var(--panel);border-radius:14px;padding:5px 8px;display:flex;align-items:center;gap:6px}
+.ctl .lab{font-size:11px;color:var(--muted);font-weight:900;text-transform:uppercase;letter-spacing:1px;writing-mode:vertical-rl;transform:rotate(180deg)}
+.ctl .val{font-family:"Lilita One";font-size:24px;min-width:56px;text-align:center}
+.pm{width:46px;height:46px;border-radius:12px;background:var(--panel2);font-size:26px;font-weight:900;line-height:1;box-shadow:0 3px 0 rgba(0,0,0,.4)}
+.pm:active{transform:translateY(2px);box-shadow:none}
+.weapon{display:flex;align-items:center;gap:8px;background:var(--panel2);border-radius:12px;padding:4px 12px;min-width:170px;height:46px}
+.weapon .ic{font-size:26px}
+.weapon .nm{font-weight:900;font-size:16px;line-height:1.1;text-align:left}
+.weapon .nm small{display:block;color:var(--muted);font-size:12px}
+.fire{background:var(--red);color:#fff;font-family:"Lilita One";font-size:28px;padding:0 28px;border-radius:14px;box-shadow:0 5px 0 #8c1d1d;min-height:56px}
+.fire:active{transform:translateY(3px);box-shadow:0 2px 0 #8c1d1d}
+.hud.off .ctl,.hud.off .fire{opacity:.35;pointer-events:none}
+.hud .status{display:none;align-items:center;font-weight:900;font-size:18px;color:var(--accent);padding:0 10px}
+.hud.ai .status{display:flex}
+.overlay{position:fixed;inset:0;background:rgba(5,10,25,.75);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
+.overlay.show{display:flex}
+.wlist{max-height:60vh;overflow:auto}
+
+/* Results */
+#results{background:radial-gradient(ellipse at 50% 0%,#3a4fa0 0%,#16213e 70%)}
+.trophy{font-size:96px;animation:bob 1.4s ease-in-out infinite}
+.winner{font-size:clamp(36px,7vw,64px);text-align:center;color:var(--accent);text-shadow:0 4px 0 #7a4a00}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:18px 0}
+.stat{background:var(--panel2);border-radius:16px;padding:14px;border-top:6px solid}
+.stat h3{font-size:24px}
+.stat .big{font-family:"Lilita One";font-size:44px}
+.stat div{color:var(--muted);font-weight:700}
+.confetti{position:fixed;top:-20px;width:10px;height:16px;z-index:5;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+.rotate-hint{display:none}
+@media (orientation:portrait) and (max-width:700px){
+  #battle .rotate-hint{display:block;position:absolute;left:0;right:0;top:6px;text-align:center;font-weight:900;font-size:13px;color:#fff;opacity:.8;pointer-events:none}
+}
+</style>
+</head>
+<body>
+
+<!-- ============ TITLE ============ -->
+<section id="title" class="screen show">
+  <button class="iconbtn corner" id="soundBtn" title="Sound">🔊</button>
+  <h1 class="logo">TANK CLASH<small>artillery battle</small></h1>
+  <div class="title-tanks"><span><svg viewBox="0 0 80 50" width="96"><line x1="40" y1="18" x2="70" y2="4" stroke="#2b2b2b" stroke-width="6" stroke-linecap="round"/><rect x="4" y="32" width="72" height="16" rx="8" fill="#2b2b2b"/><rect x="10" y="20" width="60" height="14" rx="5" fill="#ff5252"/><path d="M26 22a14 14 0 0 1 28 0z" fill="#ff5252"/></svg></span><span><svg viewBox="0 0 80 50" width="96"><line x1="40" y1="18" x2="70" y2="4" stroke="#2b2b2b" stroke-width="6" stroke-linecap="round"/><rect x="4" y="32" width="72" height="16" rx="8" fill="#2b2b2b"/><rect x="10" y="20" width="60" height="14" rx="5" fill="#40a9ff"/><path d="M26 22a14 14 0 0 1 28 0z" fill="#40a9ff"/></svg></span></div>
+  <div class="stack">
+    <button class="btn primary" id="quickBtn">⚡ Quick Play</button>
+    <button class="btn" id="newBtn">🎮 New Game</button>
+    <button class="btn" id="howBtn">❓ How to Play</button>
+    <button class="btn" id="armoryBtn">🧰 Weapons</button>
+  </div>
+</section>
+
+<!-- ============ SETUP ============ -->
+<section id="setup" class="screen">
+  <div class="card">
+    <h2>New Game</h2>
+    <div class="field">
+      <label class="lab">Mode</label>
+      <div class="seg" id="modeSeg">
+        <button data-v="ai">🤖 vs Computer</button>
+        <button data-v="2p">👥 2 Players</button>
+      </div>
+    </div>
+    <div class="players">
+      <div class="pbox" id="p1box">
+        <h3>Player 1</h3>
+        <input id="p1name" maxlength="12">
+        <div class="swatches" id="p1sw"></div>
+      </div>
+      <div class="pbox" id="p2box">
+        <h3 id="p2title">Player 2</h3>
+        <input id="p2name" maxlength="12">
+        <div class="swatches" id="p2sw"></div>
+        <div class="field" id="aiLevelField">
+          <label class="lab">Computer skill</label>
+          <div class="seg" id="levelSeg">
+            <button data-v="easy">😊 Easy</button>
+            <button data-v="normal">😐 Normal</button>
+            <button data-v="hard">😈 Hard</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="field">
+      <label class="lab">Weapons each</label>
+      <div class="seg" id="countSeg">
+        <button data-v="5">5</button><button data-v="8">8</button><button data-v="10">10</button><button data-v="15">15</button>
+      </div>
+    </div>
+    <div class="field">
+      <label class="lab">Battlefield</label>
+      <div class="seg" id="terrainSeg">
+        <button data-v="random">🎲 Random</button><button data-v="hills">⛰ Hills</button><button data-v="mountain">🗻 Big Mountain</button><button data-v="valley">🏞 Valley</button><button data-v="flat">➖ Flat</button>
+      </div>
+    </div>
+    <div class="field">
+      <label class="lab">Wind</label>
+      <div class="seg" id="windSeg">
+        <button data-v="off">Off</button><button data-v="light">Light</button><button data-v="strong">Strong</button>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="btn" data-go="title">← Back</button>
+      <button class="btn primary" id="toDraftBtn">Pick Weapons →</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ DRAFT ============ -->
+<section id="draft" class="screen">
+  <div class="card">
+    <h2>Weapon Draft</h2>
+    <div class="draft-head" id="draftHead"></div>
+    <div class="wgrid" id="poolGrid"></div>
+    <div class="picks">
+      <div class="pickcol" id="pick0"><h3></h3><div class="chips"></div></div>
+      <div class="pickcol" id="pick1"><h3></h3><div class="chips"></div></div>
+    </div>
+    <div class="actions">
+      <button class="btn" data-go="setup">← Back</button>
+      <div class="row">
+        <button class="btn" id="autoPickBtn">🎲 Pick for me</button>
+        <button class="btn green" id="battleBtn" disabled>Battle! →</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ BATTLE ============ -->
+<section id="battle" class="screen">
+  <div class="topbar">
+    <div class="pscore" id="ps0"><span class="dot"></span><div style="min-width:0"><div class="nm"></div><div class="left"></div></div><span class="sc">0</span></div>
+    <div class="mid">
+      <div class="wind" id="windTxt">No wind</div>
+      <div class="windbar"><i id="windFill"></i></div>
+    </div>
+    <div class="pscore right" id="ps1"><span class="dot"></span><div style="min-width:0;text-align:right"><div class="nm"></div><div class="left"></div></div><span class="sc">0</span></div>
+    <button class="iconbtn" id="pauseBtn" title="Pause">⏸</button>
+  </div>
+  <div class="stage" id="stage">
+    <canvas id="cv"></canvas>
+    <div class="rotate-hint">Turn your device sideways for a bigger battlefield ↻</div>
+    <div class="banner" id="banner"></div>
+  </div>
+  <div class="hud off" id="hud">
+    <div class="ctl">
+      <button class="pm" id="wPrev">‹</button>
+      <button class="weapon" id="wBtn"><span class="ic"></span><span class="nm"></span></button>
+      <button class="pm" id="wNext">›</button>
+    </div>
+    <div class="ctl"><span class="lab">Angle</span><button class="pm" id="aDown">−</button><span class="val" id="aVal">45°</span><button class="pm" id="aUp">+</button></div>
+    <div class="ctl"><span class="lab">Power</span><button class="pm" id="pDown">−</button><span class="val" id="pVal">60</span><button class="pm" id="pUp">+</button></div>
+    <div class="ctl"><span class="lab">Move</span><button class="pm" id="mLeft">◀</button><span class="val" id="mVal" style="min-width:34px">4</span><button class="pm" id="mRight">▶</button></div>
+    <button class="fire" id="fireBtn">FIRE!</button>
+    <div class="status" id="status">🤖 Computer is aiming…</div>
+  </div>
+</section>
+
+<!-- ============ RESULTS ============ -->
+<section id="results" class="screen">
+  <div class="card" style="text-align:center">
+    <div class="trophy">🏆</div>
+    <div class="winner title-font" id="winTxt"></div>
+    <div class="stats" id="statBox"></div>
+    <div class="row">
+      <button class="btn primary" id="rematchBtn">🔁 Rematch</button>
+      <button class="btn" data-go="setup">🎮 New Game</button>
+      <button class="btn" data-go="title">🏠 Menu</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ HOW TO ============ -->
+<section id="howto" class="screen">
+  <div class="card howto">
+    <h2>How to Play</h2>
+    <ul>
+      <li>Two tanks take turns firing. Every hit earns <b>points</b> — the bigger the hit, the more points.</li>
+      <li>Before the battle, players take turns <b>picking weapons</b> from a shared pile. Each weapon can be used once.</li>
+      <li>When everyone has used all their weapons, the player with the <b>most points wins</b>.</li>
+      <li>Hit yourself and your opponent gets the points — careful!</li>
+      <li>Watch the <b>wind</b> at the top: it pushes your shots left or right.</li>
+      <li>You can drive your tank <b>4 times</b> per game with the Move buttons.</li>
+    </ul>
+    <h3 style="margin-top:12px">Aiming</h3>
+    <ul>
+      <li>Use the <b>Angle</b> and <b>Power</b> buttons (hold to change faster), then press <b>FIRE!</b></li>
+      <li>Or touch and drag on the battlefield: the direction sets the angle, the distance from your tank sets the power.</li>
+      <li>Keyboard: <kbd>←</kbd><kbd>→</kbd> angle, <kbd>↑</kbd><kbd>↓</kbd> power (hold <kbd>Shift</kbd> for fine steps), <kbd>Space</kbd> fire, <kbd>A</kbd><kbd>D</kbd> move, <kbd>Q</kbd><kbd>E</kbd> change weapon, <kbd>P</kbd> pause.</li>
+    </ul>
+    <div class="actions"><span></span><button class="btn primary" data-go="title">Got it!</button></div>
+  </div>
+</section>
+
+<!-- ============ ARMORY ============ -->
+<section id="armory" class="screen">
+  <div class="card">
+    <h2>Weapons</h2>
+    <div class="wgrid" id="armoryGrid"></div>
+    <div class="actions"><span></span><button class="btn primary" data-go="title">Back</button></div>
+  </div>
+</section>
+
+<!-- Pause -->
+<div class="overlay" id="pauseOv">
+  <div class="card stack" style="width:auto;text-align:center">
+    <h2>Paused</h2>
+    <button class="btn primary" id="resumeBtn">▶ Resume</button>
+    <button class="btn" id="restartBtn">🔁 Restart battle</button>
+    <button class="btn" id="soundBtn2">🔊 Sound: On</button>
+    <button class="btn red" id="quitBtn">🏠 Quit to menu</button>
+  </div>
+</div>
+
+<!-- Weapon chooser -->
+<div class="overlay" id="weaponOv">
+  <div class="card">
+    <h2>Choose a weapon</h2>
+    <div class="wgrid wlist" id="myWeapons"></div>
+    <div class="actions"><span></span><button class="btn" id="closeWeapons">Close</button></div>
+  </div>
+</div>
+
+<script>
+"use strict";
+/* ================================================================
+   Tank Clash — a turn-based artillery game
+   ================================================================ */
+const W = 1200, H = 700, GRAV = 0.25, SPEED = 0.19;
+const $ = id => document.getElementById(id);
+const rand = (a, b) => a + Math.random() * (b - a);
+const irand = (a, b) => Math.floor(rand(a, b + 1));
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const DEG = Math.PI / 180;
+const COLORS = ["#ff5252", "#40a9ff", "#3ddc84", "#ffcc29", "#c77dff", "#ff8a3d"];
+
+/* ---------------- Sound (synthesised, no files) ---------------- */
+const Sound = {
+  ctx: null, on: true, noiseBuf: null,
+  init() {
+    if (!this.ctx) {
+      try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
+      const len = this.ctx.sampleRate;
+      this.noiseBuf = this.ctx.createBuffer(1, len, len);
+      const d = this.noiseBuf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if (this.ctx.state === "suspended") this.ctx.resume();
+  },
+  tone(f1, f2, dur, type = "square", vol = 0.12, delay = 0) {
+    if (!this.on || !this.ctx) return;
+    const c = this.ctx, t = c.currentTime + delay;
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = type; o.frequency.setValueAtTime(f1, t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + 0.02);
+  },
+  noise(dur, vol, freq, endFreq) {
+    if (!this.on || !this.ctx) return;
+    const c = this.ctx, t = c.currentTime;
+    const s = c.createBufferSource(); s.buffer = this.noiseBuf; s.loop = true;
+    const f = c.createBiquadFilter(); f.type = "lowpass";
+    f.frequency.setValueAtTime(freq, t); f.frequency.exponentialRampToValueAtTime(endFreq || 60, t + dur);
+    const g = c.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    s.connect(f).connect(g).connect(c.destination); s.start(t); s.stop(t + dur + 0.05);
+  },
+  fire() { this.tone(260, 60, 0.25, "square", 0.08); this.noise(0.18, 0.18, 1500, 200); },
+  boom(r) { this.noise(0.35 + r / 120, Math.min(0.6, 0.2 + r / 180), 900 + r * 8, 40); this.tone(120, 30, 0.3 + r / 200, "sine", 0.25); },
+  bounce() { this.tone(400, 900, 0.09, "sine", 0.15); },
+  laser() { this.tone(1800, 150, 0.6, "sawtooth", 0.07); this.tone(900, 80, 0.6, "square", 0.04); },
+  click() { this.tone(700, 500, 0.05, "square", 0.04); },
+  pick() { this.tone(500, 1000, 0.12, "triangle", 0.12); },
+  zap() { this.tone(300, 2000, 0.3, "sine", 0.12); },
+  win() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => this.tone(f, f, 0.22, "triangle", 0.14, i * 0.14)); },
+  hit() { this.tone(900, 1400, 0.12, "triangle", 0.1); },
+};
+
+/* ---------------- Weapons ---------------- */
+// Each weapon: name, icon, desc, value (for AI), weight (how often it appears in the draft pile), fire(player)
+const WEAPONS = {
+  single:   { name: "Single Shot",  icon: "🔴", desc: "A trusty shell.",                      value: 3,  weight: 3, fire: p => launch(p, { r: 30, dmg: 30 }) },
+  big:      { name: "Big Shot",     icon: "💣", desc: "A heavier shell, bigger boom.",       value: 6,  weight: 3, fire: p => launch(p, { r: 46, dmg: 45, size: 6 }) },
+  triple:   { name: "Three Shot",   icon: "🔱", desc: "Three shells in a fan.",               value: 6,  weight: 3, fire: p => [-5, 0, 5].forEach(da => launch(p, { da, r: 28, dmg: 22 })) },
+  five:     { name: "Five Shot",    icon: "🖐️", desc: "Five shells spread wide.",             value: 7,  weight: 2, fire: p => [-9, -4.5, 0, 4.5, 9].forEach(da => launch(p, { da, r: 26, dmg: 18 })) },
+  bouncer:  { name: "Bouncy Ball",  icon: "🏀", desc: "Bounces 4 times, booms each bounce.", value: 6,  weight: 3, fire: p => launch(p, { kind: "bouncer", bounces: 4, r: 36, dmg: 26, color: "#ff8a3d", size: 5 }) },
+  roller:   { name: "Roller",       icon: "🎳", desc: "Rolls along the ground into tanks.",  value: 6,  weight: 3, fire: p => launch(p, { kind: "roller", r: 42, dmg: 38, color: "#222", size: 6 }) },
+  dirt:     { name: "Dirt Ball",    icon: "🟫", desc: "Builds a hill. Bury your enemy!",     value: 2,  weight: 2, fire: p => launch(p, { kind: "dirt", color: "#8b5a2b", size: 6 }) },
+  digger:   { name: "Digger",       icon: "⛏️", desc: "Digs a giant hole in the ground.",   value: 3,  weight: 2, fire: p => launch(p, { r: 24, dmg: 14, crater: 90, color: "#c08040" }) },
+  cluster:  { name: "Cluster Bomb", icon: "🎆", desc: "Bursts into 6 bomblets.",              value: 8,  weight: 2, fire: p => launch(p, { kind: "cluster", r: 24, dmg: 14, color: "#ff5ec4", size: 6 }) },
+  rain:     { name: "Rain Cloud",   icon: "🌧️", desc: "Splits into a shower at the top.",    value: 7,  weight: 2, fire: p => launch(p, { kind: "rain", r: 22, dmg: 12, color: "#7fd1ff" }) },
+  laser:    { name: "Laser Beam",   icon: "⚡",  desc: "Straight line. Ignores power & wind.", value: 7, weight: 2, fire: p => fireLaser(p) },
+  volcano:  { name: "Volcano",      icon: "🌋", desc: "Erupts burning lava blobs.",           value: 8,  weight: 2, fire: p => launch(p, { kind: "volcano", r: 28, dmg: 14, color: "#ff3d00", size: 6 }) },
+  nuke:     { name: "Mega Bomb",    icon: "☢️", desc: "The biggest boom of all!",             value: 10, weight: 1, fire: p => launch(p, { r: 115, dmg: 70, color: "#c6ff00", size: 8, nuke: true }) },
+  homing:   { name: "Seeker",       icon: "🚀", desc: "Steers toward the enemy as it falls.", value: 7, weight: 2, fire: p => launch(p, { kind: "homing", r: 38, dmg: 34, color: "#ffffff", size: 5 }) },
+  sniper:   { name: "Sniper",       icon: "🎯", desc: "Fast and tiny. Huge on a direct hit.", value: 5, weight: 2, fire: p => launch(p, { r: 20, dmg: 60, sm: 1.35, color: "#ffee58", size: 3 }) },
+  napalm:   { name: "Fire Storm",   icon: "🔥", desc: "Flames flow downhill and burn.",       value: 7,  weight: 2, fire: p => launch(p, { kind: "napalm", r: 20, dmg: 8, color: "#ff6d00", size: 6 }) },
+  teleport: { name: "Teleport",     icon: "✨", desc: "Zap your tank to where it lands.",     value: 2,  weight: 2, fire: p => launch(p, { kind: "teleport", color: "#e040fb", size: 5 }) },
+};
+const WEAPON_IDS = Object.keys(WEAPONS);
+
+/* ---------------- Settings ---------------- */
+const defaults = { mode: "ai", p1: "Player 1", p2: "Player 2", c1: 0, c2: 1, level: "normal", count: 8, terrain: "random", wind: "light", sound: true };
+let S = Object.assign({}, defaults);
+try { Object.assign(S, JSON.parse(localStorage.getItem("tankclash") || "{}")); } catch (e) {}
+const save = () => { try { localStorage.setItem("tankclash", JSON.stringify(S)); } catch (e) {} };
+Sound.on = S.sound;
+
+/* ---------------- Screens ---------------- */
+let screen = "title";
+function show(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.toggle("show", s.id === id));
+  screen = id;
+  if (id === "battle") requestAnimationFrame(resize);
+}
+document.querySelectorAll("[data-go]").forEach(b => b.addEventListener("click", () => {
+  Sound.click();
+  const to = b.dataset.go;
+  if (to === "setup") openSetup(); else show(to);
+}));
+document.addEventListener("pointerdown", () => Sound.init(), { capture: true });
+
+function refreshSoundBtns() {
+  $("soundBtn").textContent = Sound.on ? "🔊" : "🔇";
+  $("soundBtn2").textContent = "🔊 Sound: " + (Sound.on ? "On" : "Off");
+}
+function toggleSound() { Sound.on = !Sound.on; S.sound = Sound.on; save(); refreshSoundBtns(); }
+$("soundBtn").onclick = toggleSound; $("soundBtn2").onclick = toggleSound;
+refreshSoundBtns();
+
+$("howBtn").onclick = () => { Sound.click(); show("howto"); };
+$("newBtn").onclick = () => { Sound.click(); openSetup(); };
+$("armoryBtn").onclick = () => {
+  Sound.click();
+  $("armoryGrid").innerHTML = WEAPON_IDS.map(id => cardHTML(id, "div")).join("");
+  show("armory");
+};
+$("quickBtn").onclick = () => {
+  Sound.click();
+  const cfg = Object.assign({}, S, { mode: "ai", terrain: "random" });
+  const pool = makePool(cfg.count);
+  const picks = [[], []];
+  shuffle(pool).forEach((id, i) => picks[i % 2].push(id));
+  startBattle(cfg, picks);
+};
+
+function stars(v) { return "★".repeat(Math.max(1, Math.round(v / 2))); }
+function cardHTML(id, tag = "button", extra = "") {
+  const w = WEAPONS[id];
+  return `<${tag} class="wcard" ${extra}><span class="stars">${stars(w.value)}</span><div class="ic">${w.icon}</div><div class="nm">${w.name}</div><div class="ds">${w.desc}</div></${tag}>`;
+}
+
+/* ---------------- Setup screen ---------------- */
+function segInit(id, key, cast = v => v) {
+  const seg = $(id);
+  const paint = () => seg.querySelectorAll("button").forEach(b => b.classList.toggle("on", String(S[key]) === b.dataset.v));
+  seg.querySelectorAll("button").forEach(b => b.onclick = () => { Sound.click(); S[key] = cast(b.dataset.v); save(); paint(); setupPaint(); });
+  paint();
+}
+function swatchInit(id, key, other) {
+  const box = $(id);
+  box.innerHTML = COLORS.map((c, i) => `<button class="swatch" data-i="${i}" style="background:${c}"></button>`).join("");
+  box.querySelectorAll(".swatch").forEach(b => b.onclick = () => {
+    const i = +b.dataset.i; if (i === S[other]) return;
+    Sound.click(); S[key] = i; save(); setupPaint();
+  });
+}
+function setupPaint() {
+  const ai = S.mode === "ai";
+  $("aiLevelField").style.display = ai ? "" : "none";
+  $("p2title").textContent = ai ? "Computer" : "Player 2";
+  $("p2name").disabled = ai;
+  $("p2name").value = ai ? "Computer" : (S.p2 === "Computer" ? "Player 2" : S.p2);
+  [["p1sw", "c1", "p1box"], ["p2sw", "c2", "p2box"]].forEach(([sw, key, box]) => {
+    $(sw).querySelectorAll(".swatch").forEach(b => b.classList.toggle("on", +b.dataset.i === S[key]));
+    $(box).style.borderColor = COLORS[S[key]];
+  });
+}
+segInit("modeSeg", "mode"); segInit("levelSeg", "level"); segInit("countSeg", "count", Number);
+segInit("terrainSeg", "terrain"); segInit("windSeg", "wind");
+swatchInit("p1sw", "c1", "c2"); swatchInit("p2sw", "c2", "c1");
+$("p1name").oninput = e => { S.p1 = e.target.value; save(); };
+$("p2name").oninput = e => { if (S.mode !== "ai") { S.p2 = e.target.value; save(); } };
+function openSetup() { $("p1name").value = S.p1; setupPaint(); show("setup"); }
+$("toDraftBtn").onclick = () => { Sound.click(); openDraft(Object.assign({}, S)); };
+
+/* ---------------- Draft screen ---------------- */
+let draft = null;
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function makePool(n) {
+  const bag = [];
+  WEAPON_IDS.forEach(id => { for (let i = 0; i < WEAPONS[id].weight; i++) bag.push(id); });
+  const pool = [], count = {};
+  // Every weapon type appears at least once when the pool is big enough
+  shuffle(WEAPON_IDS.slice()).slice(0, Math.min(WEAPON_IDS.length, 2 * n)).forEach(id => { pool.push(id); count[id] = 1; });
+  while (pool.length < 2 * n) {
+    const id = bag[irand(0, bag.length - 1)];
+    const max = id === "nuke" ? 2 : 4;
+    if ((count[id] || 0) >= max) continue;
+    count[id] = (count[id] || 0) + 1; pool.push(id);
+  }
+  return shuffle(pool);
+}
+function cfgNames(cfg) { return [cfg.p1.trim() || "Player 1", cfg.mode === "ai" ? "Computer" : (cfg.p2.trim() || "Player 2")]; }
+function openDraft(cfg) {
+  const names = cfgNames(cfg);
+  draft = { cfg, names, pool: makePool(cfg.count).map(id => ({ id, taken: -1 })), picks: [[], []], picker: irand(0, 1), timer: null };
+  $("poolGrid").innerHTML = draft.pool.map((c, i) => cardHTML(c.id, "button", `data-i="${i}"`)).join("");
+  $("poolGrid").querySelectorAll(".wcard").forEach(b => b.onclick = () => {
+    if (draft.cfg.mode === "ai" && draft.picker === 1) return;
+    draftTake(+b.dataset.i);
+  });
+  [0, 1].forEach(i => { const col = $("pick" + i); col.querySelector("h3").textContent = names[i]; col.querySelector("h3").style.color = COLORS[i ? cfg.c2 : cfg.c1]; });
+  draftPaint();
+  show("draft");
+  draftMaybeAI();
+}
+function draftTake(i) {
+  const c = draft.pool[i]; if (!c || c.taken >= 0) return;
+  c.taken = draft.picker; draft.picks[draft.picker].push(c.id);
+  Sound.pick();
+  draft.picker = 1 - draft.picker;
+  draftPaint(); draftMaybeAI();
+}
+function draftDone() { return draft.pool.every(c => c.taken >= 0); }
+function draftPaint() {
+  const cfg = draft.cfg;
+  $("poolGrid").querySelectorAll(".wcard").forEach((b, i) => b.classList.toggle("taken", draft.pool[i].taken >= 0));
+  [0, 1].forEach(i => {
+    const col = $("pick" + i);
+    col.classList.toggle("active", !draftDone() && draft.picker === i);
+    col.querySelector(".chips").innerHTML = draft.picks[i].map(id => `<span class="chip">${WEAPONS[id].icon} ${WEAPONS[id].name}</span>`).join("");
+  });
+  const done = draftDone();
+  const col = COLORS[draft.picker ? cfg.c2 : cfg.c1];
+  $("draftHead").innerHTML = done ? "All weapons picked — ready for battle!" :
+    `<span style="color:${col}">${esc(draft.names[draft.picker])}</span>, pick a weapon! <span style="color:var(--muted);font-size:16px">(${draft.picks[draft.picker].length}/${cfg.count})</span>`;
+  $("battleBtn").disabled = !done;
+  $("autoPickBtn").disabled = done;
+}
+function aiDraftChoice() {
+  const free = draft.pool.map((c, i) => ({ c, i })).filter(o => o.c.taken < 0);
+  free.sort((a, b) => WEAPONS[b.c.id].value - WEAPONS[a.c.id].value + rand(-2.5, 2.5));
+  return free[0].i;
+}
+function draftMaybeAI() {
+  clearTimeout(draft.timer);
+  if (draftDone() || draft.cfg.mode !== "ai" || draft.picker !== 1) return;
+  draft.timer = setTimeout(() => { if (screen === "draft" && !draftDone()) draftTake(aiDraftChoice()); }, 650);
+}
+$("autoPickBtn").onclick = () => {
+  clearTimeout(draft.timer);
+  const step = () => {
+    if (screen !== "draft" || draftDone()) return;
+    const free = draft.pool.map((c, i) => i).filter(i => draft.pool[i].taken < 0);
+    draftTake(draft.cfg.mode === "ai" && draft.picker === 1 ? aiDraftChoice() : free[irand(0, free.length - 1)]);
+    clearTimeout(draft.timer);
+    draft.timer = setTimeout(step, 120);
+  };
+  step();
+};
+$("battleBtn").onclick = () => { Sound.click(); startBattle(draft.cfg, draft.picks); };
+
+function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+
+/* ---------------- Battle state ---------------- */
+const THEMES = [
+  { sky: ["#46b8ff", "#cdefff"], far: "#7fc79a", near: "#5fae7c", dirt: ["#a0703f", "#4e3018"], grass: "#47b34f", sun: "#fff6b0", stars: false },
+  { sky: ["#ff6a5c", "#ffc078"], far: "#c76a86", near: "#9a4a6c", dirt: ["#7c4c3a", "#341c18"], grass: "#f0a640", sun: "#ffe58a", stars: false },
+  { sky: ["#070b2b", "#283a85"], far: "#1d2a62", near: "#152050", dirt: ["#4c5270", "#1d1f33"], grass: "#7fd1ff", sun: "#f4f4ff", stars: true, moon: true },
+  { sky: ["#ffc764", "#fff1cc"], far: "#eab676", near: "#d99c55", dirt: ["#d99a4c", "#8a5220"], grass: "#f6c766", sun: "#ffffff", stars: false },
+  { sky: ["#8dbfff", "#eef6ff"], far: "#d5e4f7", near: "#b8cde8", dirt: ["#9cb0c6", "#56667c"], grass: "#ffffff", sun: "#fffbe0", stars: false },
+];
+let G = null;          // the current game
+let paused = false;
+
+function genTerrain(type) {
+  if (type === "random") type = ["hills", "mountain", "valley", "hills", "flat"][irand(0, 4)];
+  const g = new Float32Array(W);
+  const p = [rand(0, 6.3), rand(0, 6.3), rand(0, 6.3), rand(0, 6.3)];
+  const T = Math.PI * 2;
+  for (let x = 0; x < W; x++) {
+    const t = x / W;
+    let y;
+    if (type === "hills") y = 450 + 70 * Math.sin(t * T * 1.2 + p[0]) + 38 * Math.sin(t * T * 2.7 + p[1]) + 12 * Math.sin(t * T * 7 + p[2]);
+    else if (type === "mountain") y = 520 - 290 * Math.exp(-((t - 0.5) ** 2) / 0.012) + 25 * Math.sin(t * T * 2.3 + p[0]) + 8 * Math.sin(t * T * 9 + p[1]);
+    else if (type === "valley") y = 330 + 250 * Math.exp(-((t - 0.5) ** 2) / 0.035) + 30 * Math.sin(t * T * 2 + p[0]) + 8 * Math.sin(t * T * 8 + p[1]);
+    else y = 520 + 10 * Math.sin(t * T * 2 + p[0]) + 5 * Math.sin(t * T * 6 + p[1]);
+    g[x] = clamp(y, 170, 650);
+  }
+  return g;
+}
+
+function startBattle(cfg, picks) {
+  const names = cfgNames(cfg);
+  const theme = THEMES[irand(0, THEMES.length - 1)];
+  G = {
+    cfg, theme, frame: 0,
+    ground: genTerrain(cfg.terrain),
+    players: [0, 1].map(i => ({
+      idx: i, name: names[i], color: COLORS[i ? cfg.c2 : cfg.c1],
+      isAI: cfg.mode === "ai" && i === 1, level: cfg.level,
+      x: i ? W - rand(90, 250) : rand(90, 250), y: 0, vy: 0,
+      angle: i ? 135 : 45, power: 60, moves: 4, score: 0,
+      weapons: picks[i].slice(), sel: 0, hits: 0, best: 0, flash: 0, moveTo: null,
+    })),
+    turn: irand(0, 1), state: "banner", wait: 0,
+    wind: 0, proj: [], effects: [], parts: [], texts: [], flames: [],
+    shake: 0, shotPoints: 0, ai: null, drag: false,
+    clouds: Array.from({ length: 5 }, () => ({ x: rand(0, W), y: rand(40, 200), s: rand(0.6, 1.4), v: rand(0.05, 0.2) })),
+    starsXY: Array.from({ length: 80 }, () => [rand(0, W), rand(0, 400), rand(0.5, 1.8)]),
+    far: Array.from({ length: 4 }, () => rand(0, 6.3)),
+    cfgPicks: picks.map(a => a.slice()),
+  };
+  G.players.forEach(p => { p.y = gAt(p.x); });
+  paused = false;
+  $("pauseOv").classList.remove("show");
+  show("battle");
+  newWind();
+  beginTurn();
+}
+
+function gAt(x) { return G.ground[clamp(Math.round(x), 0, W - 1)]; }
+function cur() { return G.players[G.turn]; }
+function other(i) { return G.players[1 - i]; }
+
+function newWind() {
+  const max = { off: 0, light: 5, strong: 10 }[G.cfg.wind] || 0;
+  G.wind = max ? Math.round(rand(-max, max)) : 0;
+}
+
+function banner(html, color) {
+  const b = $("banner");
+  b.innerHTML = html; b.style.color = color || "#fff";
+  b.classList.remove("show"); void b.offsetWidth; b.classList.add("show");
+}
+
+function beginTurn() {
+  const p = cur();
+  p.sel = clamp(p.sel, 0, p.weapons.length - 1);
+  G.state = "banner"; G.wait = 70; G.ai = null;
+  banner(`${esc(p.name)}'s turn<small>${p.weapons.length} weapon${p.weapons.length === 1 ? "" : "s"} left</small>`, p.color);
+  hudPaint();
+}
+
+function endTurn() {
+  const shooter = cur();
+  shooter.best = Math.max(shooter.best, G.shotPoints);
+  if (G.shotPoints > 0) shooter.hits++;
+  if (G.players.every(p => p.weapons.length === 0)) { G.state = "over"; G.wait = 90; return; }
+  G.turn = 1 - G.turn;
+  if (cur().weapons.length === 0) G.turn = 1 - G.turn;
+  newWind();
+  beginTurn();
+}
+
+/* ---------------- Firing ---------------- */
+function tankTilt(t) { return Math.atan((gAt(t.x + 11) - gAt(t.x - 11)) / 22); }
+function turretPivot(t) { const tl = tankTilt(t); return { x: t.x + 19 * Math.sin(tl), y: t.y - 19 * Math.cos(tl) }; }
+function turretTip(p, angle = p.angle) {
+  const pv = turretPivot(p);
+  return { x: pv.x + Math.cos(angle * DEG) * 27, y: pv.y - Math.sin(angle * DEG) * 27 };
+}
+function launch(p, o) {
+  const a = (p.angle + (o.da || 0)) * DEG;
+  const sp = Math.max(1, p.power) * SPEED * (o.sm || 1);
+  const tip = turretTip(p);
+  G.proj.push(Object.assign({
+    x: tip.x, y: tip.y, vx: Math.cos(a) * sp, vy: -Math.sin(a) * sp,
+    owner: p.idx, kind: "shell", r: 30, dmg: 30, color: "#222", size: 4, age: 0, trail: [],
+  }, o));
+}
+function spawn(o) {
+  G.proj.push(Object.assign({ kind: "shell", r: 22, dmg: 12, color: "#222", size: 3, age: 10, trail: [] }, o));
+}
+function fire() {
+  if (G.state !== "aim") return;
+  const p = cur();
+  if (p.moveTo !== null || !p.weapons.length) return;
+  const id = p.weapons.splice(p.sel, 1)[0];
+  p.sel = clamp(p.sel, 0, Math.max(0, p.weapons.length - 1));
+  G.state = "fire"; G.shotPoints = 0; G.wait = 0;
+  Sound.fire();
+  const tip = turretTip(p);
+  for (let i = 0; i < 8; i++) G.parts.push({ x: tip.x, y: tip.y, vx: rand(-1.5, 1.5) + Math.cos(p.angle * DEG) * 2, vy: rand(-1.5, 1.5) - Math.sin(p.angle * DEG) * 2, life: 25, max: 25, color: "rgba(230,230,230,.8)", size: rand(3, 6), smoke: true });
+  WEAPONS[id].fire(p);
+  hudPaint();
+}
+
+function fireLaser(p) {
+  Sound.laser();
+  const a = p.angle * DEG, tip = turretTip(p);
+  let x = tip.x, y = tip.y, hit = null, lastCarve = -99;
+  const dx = Math.cos(a) * 2, dy = -Math.sin(a) * 2;
+  for (let i = 0; i < 1200; i++) {
+    x += dx; y += dy;
+    if (x < 0 || x >= W || y < -400 || y > H) break;
+    const t = other(p.idx);
+    if (Math.hypot(t.x - x, t.y - 10 - y) < 16) { hit = t; break; }
+    if (y > gAt(x) && i - lastCarve > 6) { carve(x, y, 7); lastCarve = i; }
+  }
+  G.effects.push({ type: "beam", x1: tip.x, y1: tip.y, x2: x, y2: y, life: 0, max: 45, color: p.color });
+  if (hit) {
+    explode(x, y, 20, 0, p.idx);
+    award(p.idx, hit, 40);
+  }
+}
+
+/* ---------------- Terrain changes ---------------- */
+function carve(cx, cy, r) {
+  const g = G.ground;
+  for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(W - 1, Math.ceil(cx + r)); x++) {
+    const dx = x - cx, h = Math.sqrt(Math.max(0, r * r - dx * dx));
+    const top = cy - h, bot = cy + h;
+    if (g[x] >= bot) continue;               // ground surface is below the hole
+    if (g[x] >= top) g[x] = bot;             // surface inside the hole: dig down to its bottom
+    else g[x] += bot - top;                  // dirt above the hole falls down into it
+    g[x] = Math.min(g[x], H - 4);
+  }
+}
+function addDirt(cx, cy, r) {
+  const g = G.ground;
+  for (let x = Math.max(0, Math.floor(cx - r)); x <= Math.min(W - 1, Math.ceil(cx + r)); x++) {
+    const dx = x - cx, h = Math.sqrt(Math.max(0, r * r - dx * dx));
+    const top = cy - h, bot = cy + h;
+    if (bot < g[x]) g[x] -= (bot - top);      // ball lands on top: pile its dirt on the surface
+    else g[x] = Math.min(g[x], top);
+    g[x] = Math.max(g[x], 40);
+  }
+}
+
+/* ---------------- Explosions and scoring ---------------- */
+function explode(x, y, r, dmg, owner, opt = {}) {
+  carve(x, y, opt.crater || r);
+  G.effects.push({ type: "boom", x, y, r, life: 0, max: opt.nuke ? 60 : 28, nuke: !!opt.nuke });
+  G.shake = Math.min(28, G.shake + r / 4);
+  Sound.boom(r);
+  const n = Math.min(40, 8 + r / 2);
+  for (let i = 0; i < n; i++) {
+    const a = rand(0, Math.PI * 2), s = rand(1, 3 + r / 20);
+    G.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 2, life: irand(30, 60), max: 60, color: Math.random() < .5 ? G.theme.dirt[0] : "#ffb300", size: rand(2, 4), grav: true });
+  }
+  if (dmg > 0) G.players.forEach(t => {
+    const d = Math.hypot(t.x - x, t.y - 10 - y), reach = r + 10;
+    if (d < reach) {
+      const f = 1 - Math.max(0, d - 6) / reach;
+      award(owner, t, Math.max(1, Math.round(dmg * f)));
+    }
+  });
+}
+function award(owner, target, pts) {
+  const self = target.idx === owner;
+  const scorer = self ? other(owner) : G.players[owner];
+  scorer.score += pts;
+  if (!self) G.shotPoints += pts;
+  target.flash = 14;
+  G.texts.push({ x: target.x, y: target.y - 40, txt: (self ? "Oops! " : "+") + pts, color: scorer.color, life: 0 });
+  if (!self) Sound.hit();
+  hudScores();
+}
+
+/* ---------------- Impact behaviour per projectile kind ---------------- */
+function impact(pr, hitTank) {
+  pr.dead = true;
+  const { x, y, owner } = pr;
+  switch (pr.kind) {
+    case "bouncer":
+      if (!hitTank && pr.bounces > 0) {
+        pr.dead = false; pr.bounces--;
+        explode(x, y, 16, 9, owner);
+        const xi = clamp(Math.round(x), 3, W - 4);
+        const s = (G.ground[xi + 3] - G.ground[xi - 3]) / 6;
+        const len = Math.hypot(s, 1), nx = s / len, ny = -1 / len;
+        const dot = pr.vx * nx + pr.vy * ny;
+        pr.vx = (pr.vx - 2 * dot * nx) * 0.8; pr.vy = (pr.vy - 2 * dot * ny) * 0.8;
+        if (pr.vy > -2.5) pr.vy = -2.5;
+        pr.y = gAt(x) - 3;
+        Sound.bounce();
+        return;
+      }
+      explode(x, y, pr.r, pr.dmg, owner); return;
+    case "roller":
+      if (!hitTank && !pr.rolling) {
+        pr.dead = false; pr.rolling = true; pr.dir = Math.sign(pr.vx) || 1; pr.speed = clamp(Math.abs(pr.vx), 1.5, 4); pr.rollAge = 0;
+        return;
+      }
+      explode(x, y, pr.r, pr.dmg, owner); return;
+    case "dirt":
+      addDirt(x, y, 62); G.shake += 4; Sound.boom(10);
+      for (let i = 0; i < 25; i++) G.parts.push({ x, y, vx: rand(-3, 3), vy: rand(-4, 0), life: 40, max: 40, color: G.theme.dirt[0], size: rand(2, 5), grav: true });
+      return;
+    case "cluster":
+      explode(x, y, pr.r, pr.dmg, owner);
+      for (let i = 0; i < 6; i++) spawn({ x, y: Math.min(y, gAt(x)) - 6, vx: rand(-3.2, 3.2), vy: rand(-6.5, -3.5), owner, r: 24, dmg: 14, color: "#ff5ec4" });
+      return;
+    case "volcano":
+      explode(x, y, pr.r, pr.dmg, owner);
+      for (let i = 0; i < 10; i++) spawn({ x, y: Math.min(y, gAt(x)) - 6, vx: rand(-2.6, 2.6), vy: rand(-9, -4), owner, r: 18, dmg: 9, color: "#ff6d00", size: 4, lava: true });
+      return;
+    case "napalm":
+      explode(x, y, pr.r, pr.dmg, owner);
+      for (let i = 0; i < 18; i++) G.flames.push({ x: x + rand(-25, 25), vx: rand(-1.2, 1.2), life: irand(150, 230), owner });
+      return;
+    case "teleport": {
+      const p = G.players[owner];
+      sparkle(p.x, p.y - 10, "#e040fb");
+      p.x = clamp(hitTank ? x + (x > W / 2 ? -40 : 40) : x, 20, W - 20);
+      p.y = Math.min(p.y, gAt(p.x)); p.vy = 0;
+      sparkle(p.x, p.y - 10, "#e040fb"); Sound.zap();
+      return;
+    }
+    default:
+      explode(x, y, pr.r, pr.dmg, owner, { nuke: pr.nuke, crater: pr.crater });
+      if (pr.lava) for (let i = 0; i < 2; i++) G.flames.push({ x: x + rand(-8, 8), vx: rand(-.8, .8), life: irand(70, 120), owner });
+  }
+}
+function sparkle(x, y, color) {
+  for (let i = 0; i < 30; i++) {
+    const a = rand(0, 6.3), s = rand(.5, 4);
+    G.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 40, max: 40, color, size: rand(2, 4) });
+  }
+}
+
+/* ---------------- Update ---------------- */
+function update() {
+  G.frame++;
+  const windAcc = G.wind * 0.0035;
+
+  // Tanks: drive and settle onto the ground
+  G.players.forEach(t => {
+    if (t.moveTo !== null) {
+      const d = t.moveTo - t.x;
+      if (Math.abs(d) < 1.3) { t.x = t.moveTo; t.moveTo = null; }
+      else t.x += Math.sign(d) * 1.3;
+    }
+    const gy = gAt(t.x);
+    if (t.y < gy - 0.5) { t.vy += GRAV; t.y = Math.min(gy, t.y + t.vy); }
+    else { t.y = gy; t.vy = 0; }
+    if (t.flash > 0) t.flash--;
+  });
+
+  // Projectiles (4 sub-steps per frame for accurate collisions)
+  for (let step = 0; step < 4; step++) {
+    const dt = 0.25;
+    for (const pr of G.proj.slice()) {
+      if (pr.dead) continue;
+      if (pr.rolling) { roll(pr, dt); continue; }
+      if (pr.kind === "homing" && pr.vy > 0) {
+        const t = other(pr.owner);
+        // time left until it falls to the target's height, then the sideways speed needed to arrive there
+        const drop = t.y - 10 - pr.y, disc = pr.vy * pr.vy + 2 * GRAV * drop;
+        if (disc > 0) {
+          const tLeft = Math.max(1, (-pr.vy + Math.sqrt(disc)) / GRAV);
+          const want = clamp((t.x - pr.x) / tLeft, -9, 9);
+          pr.vx += clamp(want - pr.vx, -0.15, 0.15) * dt;
+        }
+      }
+      if (pr.kind === "rain" && pr.vy > 0 && !pr.split) {
+        pr.dead = true;
+        for (let i = -3; i <= 3; i++) spawn({ x: pr.x, y: pr.y, vx: pr.vx + i * 0.55, vy: 0.5, owner: pr.owner, r: 22, dmg: 12, color: "#7fd1ff", age: 0 });
+        continue;
+      }
+      pr.vy += GRAV * dt; pr.vx += windAcc * dt;
+      pr.x += pr.vx * dt; pr.y += pr.vy * dt;
+      if (pr.x < -60 || pr.x > W + 60 || pr.y > H + 40) { pr.dead = true; continue; }
+      const hitT = G.players.find(t => (t.idx !== pr.owner || pr.age > 25) && Math.hypot(t.x - pr.x, t.y - 10 - pr.y) < 15);
+      if (hitT) { impact(pr, hitT); continue; }
+      if (pr.x >= 0 && pr.x < W && pr.y >= gAt(pr.x)) impact(pr, null);
+    }
+  }
+  G.proj.forEach(pr => {
+    pr.age++;
+    if (G.frame % 2 === 0) { pr.trail.push(pr.x, pr.y); if (pr.trail.length > 24) pr.trail.splice(0, 2); }
+  });
+  G.proj = G.proj.filter(p => !p.dead);
+
+  // Flames flow downhill and burn tanks
+  if (G.frame % 9 === 0) G.players.forEach(t => {
+    const f = G.flames.find(f => Math.abs(t.x - f.x) < 18 && Math.abs(t.y - gAt(f.x)) < 22);
+    if (f) award(f.owner, t, 2);
+  });
+  G.flames.forEach(f => {
+    const xi = clamp(Math.round(f.x), 1, W - 2);
+    f.vx += Math.sign(G.ground[xi + 1] - G.ground[xi - 1]) * 0.06;
+    f.vx *= 0.95; f.x = clamp(f.x + f.vx, 0, W - 1); f.life--;
+    if (Math.random() < 0.3) G.parts.push({ x: f.x, y: gAt(f.x) - 6, vx: rand(-.3, .3), vy: rand(-1.5, -.5), life: 25, max: 25, color: "rgba(80,80,80,.5)", size: rand(2, 5), smoke: true });
+  });
+  G.flames = G.flames.filter(f => f.life > 0);
+
+  G.effects.forEach(e => e.life++);
+  G.effects = G.effects.filter(e => e.life < e.max);
+  G.parts.forEach(p => { p.x += p.vx; p.y += p.vy; if (p.grav) p.vy += 0.15; if (p.smoke) { p.vx *= .96; p.vy *= .96; p.size += .08; } p.life--; });
+  G.parts = G.parts.filter(p => p.life > 0);
+  G.texts.forEach(t => { t.life++; t.y -= 0.6; });
+  G.texts = G.texts.filter(t => t.life < 90);
+  G.clouds.forEach(c => { c.x += c.v + G.wind * 0.03; if (c.x > W + 120) c.x = -120; if (c.x < -120) c.x = W + 120; });
+  G.shake *= 0.88;
+
+  // Turn flow
+  if (G.state === "banner") {
+    if (--G.wait <= 0) { G.state = "aim"; if (cur().isAI) aiPlan(); hudPaint(); }
+  } else if (G.state === "aim") {
+    if (cur().isAI) aiStep();
+  } else if (G.state === "fire") {
+    const busy = G.proj.length || G.flames.length || G.effects.length || G.players.some(t => t.y < gAt(t.x) - 0.5);
+    if (!busy) { if (++G.wait > 40) endTurn(); } else G.wait = 0;
+  } else if (G.state === "over") {
+    if (--G.wait <= 0) showResults();
+  }
+}
+
+function roll(pr, dt) {
+  pr.rollAge += dt;
+  pr.x += pr.dir * pr.speed * dt;
+  const xi = clamp(Math.round(pr.x), 1, W - 2);
+  const slope = G.ground[clamp(xi + pr.dir, 0, W - 1)] - G.ground[xi];   // + means downhill
+  pr.speed = Math.min(6, pr.speed + slope * 0.06 * dt - 0.006 * dt);
+  pr.y = G.ground[xi] - 5;
+  const hitT = G.players.find(t => (t.idx !== pr.owner || pr.rollAge > 30) && Math.abs(t.x - pr.x) < 15 && Math.abs(t.y - pr.y) < 18);
+  if (pr.x <= 2 || pr.x >= W - 3 || pr.speed <= 0.15 || pr.rollAge > 500 || hitT || slope < -6) {
+    pr.rolling = false; impact(pr, hitT || true);
+  }
+}
+
+/* ---------------- Computer player ---------------- */
+function simulate(p, angle, power, sm, target) {
+  const a = angle * DEG, tip = turretTip(p, angle);
+  let x = tip.x, y = tip.y, vx = Math.cos(a) * Math.max(1, power) * SPEED * sm, vy = -Math.sin(a) * Math.max(1, power) * SPEED * sm;
+  const windAcc = G.wind * 0.0035;
+  for (let i = 0; i < 2400; i++) {
+    vy += GRAV * 0.25; vx += windAcc * 0.25; x += vx * 0.25; y += vy * 0.25;
+    if (x < -60 || x > W + 60 || y > H + 40) return null;
+    if (Math.hypot(target.x - x, target.y - 10 - y) < 15) return { x: target.x, y: target.y, direct: true };
+    if (i > 100 && Math.hypot(p.x - x, p.y - 10 - y) < 15) return { x: p.x, y: p.y };
+    if (x >= 0 && x < W && y >= gAt(x)) return { x, y };
+  }
+  return null;
+}
+function aiPlan() {
+  const p = cur(), t = other(p.idx);
+  // choose a weapon: usually the strongest left, sometimes a random one; utility weapons last
+  const order = p.weapons.map((id, i) => ({ i, v: WEAPONS[id].value + rand(-2, 2) })).sort((a, b) => b.v - a.v);
+  p.sel = order[0].i;
+  const id = p.weapons[p.sel];
+  const noise = { easy: [9, 12], normal: [3.5, 5], hard: [1.2, 1.8] }[p.level] || [3.5, 5];
+  let best = { angle: p.angle, power: p.power, cost: 1e9 };
+  if (id === "laser") {
+    for (let k = 0; k < 4; k++) {   // the barrel tip moves with the angle, so refine a few times
+      const tip = turretTip(p, best.angle);
+      best.angle = Math.atan2(-(t.y - 10 - tip.y), t.x - tip.x) / DEG;
+    }
+    best.power = p.power;
+  } else {
+    const sm = id === "sniper" ? 1.35 : 1;
+    const right = t.x > p.x;
+    for (let ang = right ? 15 : 95; ang <= (right ? 85 : 165); ang += 2.5) {
+      for (let pow = 15; pow <= 100; pow += 2) {
+        const hit = simulate(p, ang, pow, sm, t);
+        let cost = hit ? Math.abs(hit.x - t.x) : 3000;
+        if (hit && Math.abs(hit.x - p.x) < 70) cost += 2000;
+        cost += Math.abs(ang - (right ? 50 : 130)) * 0.15;   // prefer natural-looking arcs
+        if (cost < best.cost) best = { angle: ang, power: pow, cost };
+      }
+    }
+    // fine-tune power
+    for (let pow = best.power - 2; pow <= best.power + 2; pow += 0.25) {
+      const hit = simulate(p, best.angle, pow, sm, t);
+      const cost = hit ? Math.abs(hit.x - t.x) : 3000;
+      if (cost < best.cost) best = { angle: best.angle, power: pow, cost };
+    }
+  }
+  G.ai = {
+    angle: clamp(best.angle + rand(-noise[0], noise[0]) * (id === "laser" ? 0.25 : 1), -30, 210),
+    power: clamp(best.power + rand(-noise[1], noise[1]), 5, 100),
+    wait: 0,
+  };
+  hudPaint();
+}
+function aiStep() {
+  const p = cur(), ai = G.ai; if (!ai) return;
+  const da = ai.angle - p.angle, dp = ai.power - p.power;
+  if (Math.abs(da) > 0.6) p.angle += Math.sign(da) * 0.6; else p.angle = ai.angle;
+  if (Math.abs(dp) > 0.6) p.power += Math.sign(dp) * 0.6; else p.power = ai.power;
+  if (G.frame % 4 === 0) hudAim();
+  if (p.angle === ai.angle && p.power === ai.power && ++ai.wait > 30) { p.angle = Math.round(p.angle * 10) / 10; fire(); }
+}
+
+/* ---------------- Rendering ---------------- */
+const cv = $("cv"), ctx = cv.getContext("2d");
+let view = { s: 1, ox: 0, oy: 0, dpr: 1, cw: 0, ch: 0 };
+function resize() {
+  const r = $("stage").getBoundingClientRect();
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = Math.max(1, Math.round(r.width * dpr)); cv.height = Math.max(1, Math.round(r.height * dpr));
+  const s = Math.min(r.width / W, r.height / H);
+  view = { s, ox: (r.width - W * s) / 2, oy: (r.height - H * s) / 2, dpr, cw: r.width, ch: r.height };
+}
+window.addEventListener("resize", resize);
+
+function render() {
+  const th = G.theme, v = view;
+  ctx.setTransform(v.dpr, 0, 0, v.dpr, 0, 0);
+  const sky = ctx.createLinearGradient(0, 0, 0, v.ch);
+  sky.addColorStop(0, th.sky[0]); sky.addColorStop(1, th.sky[1]);
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, v.cw, v.ch);
+  const sx = (Math.random() - .5) * G.shake, sy = (Math.random() - .5) * G.shake;
+  ctx.setTransform(v.dpr * v.s, 0, 0, v.dpr * v.s, v.dpr * (v.ox + sx * v.s), v.dpr * (v.oy + sy * v.s));
+
+  // stars, sun/moon
+  if (th.stars) { ctx.fillStyle = "#fff"; G.starsXY.forEach(([x, y, r]) => { ctx.globalAlpha = .5 + .5 * Math.sin(G.frame / 30 + x); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }); ctx.globalAlpha = 1; }
+  ctx.fillStyle = th.sun; ctx.shadowColor = th.sun; ctx.shadowBlur = 40;
+  ctx.beginPath(); ctx.arc(W * 0.8, 110, th.moon ? 36 : 48, 0, 7); ctx.fill(); ctx.shadowBlur = 0;
+  if (th.moon) { ctx.fillStyle = th.sky[0]; ctx.beginPath(); ctx.arc(W * 0.8 + 16, 100, 32, 0, 7); ctx.fill(); }
+  // clouds
+  ctx.fillStyle = th.stars ? "rgba(255,255,255,.12)" : "rgba(255,255,255,.75)";
+  G.clouds.forEach(c => { ctx.beginPath(); [[0, 0, 30], [28, -12, 26], [55, 0, 28], [26, 8, 26]].forEach(([dx, dy, r]) => { ctx.moveTo(c.x + dx * c.s + r * c.s, c.y + dy * c.s); ctx.arc(c.x + dx * c.s, c.y + dy * c.s, r * c.s, 0, 7); }); ctx.fill(); });
+  // far hills
+  [[th.far, 330, 60, 1.3], [th.near, 400, 45, 2.1]].forEach(([col, base, amp, f], k) => {
+    ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(-1000, H);
+    for (let x = -1000; x <= W + 1000; x += 20) ctx.lineTo(x, base + amp * Math.sin(x / W * 6.28 * f + G.far[k]) + amp * .4 * Math.sin(x / W * 6.28 * f * 2.7 + G.far[k + 2]));
+    ctx.lineTo(W + 1000, H); ctx.fill();
+  });
+
+  // terrain
+  const g = G.ground;
+  const dg = ctx.createLinearGradient(0, 200, 0, H);
+  dg.addColorStop(0, th.dirt[0]); dg.addColorStop(1, th.dirt[1]);
+  const ex = 1000;   // paint past the world edges so wide or tall screens have no gaps
+  ctx.fillStyle = dg; ctx.beginPath(); ctx.moveTo(-ex, H + ex); ctx.lineTo(-ex, g[0]);
+  for (let x = 0; x < W; x += 2) ctx.lineTo(x, g[x]);
+  ctx.lineTo(W + ex, g[W - 1]); ctx.lineTo(W + ex, H + ex); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = th.grass; ctx.lineWidth = 5; ctx.lineJoin = "round"; ctx.beginPath(); ctx.moveTo(-ex, g[0] + 1.5);
+  for (let x = 0; x < W; x += 2) ctx.lineTo(x, g[x] + 1.5);
+  ctx.lineTo(W + ex, g[W - 1] + 1.5); ctx.stroke();
+  ctx.fillStyle = "rgba(0,0,0,.12)"; ctx.fillRect(-ex, 0, ex, H); ctx.fillRect(W, 0, ex, H);
+
+  // aim guide for a human player
+  const p = cur();
+  if (G.state === "aim" && !p.isAI) {
+    const tip = turretTip(p), a = p.angle * DEG, len = 30 + p.power * 1.3;
+    ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 3; ctx.setLineDash([6, 8]); ctx.lineDashOffset = -G.frame / 2;
+    ctx.beginPath(); ctx.moveTo(tip.x, tip.y); ctx.lineTo(tip.x + Math.cos(a) * len, tip.y - Math.sin(a) * len); ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  G.players.forEach(drawTank);
+
+  // flames
+  G.flames.forEach(f => {
+    const y = gAt(f.x), h = 10 + Math.sin(G.frame / 3 + f.x) * 4 + Math.min(10, f.life / 15);
+    ctx.fillStyle = "#ff9100"; ctx.beginPath(); ctx.ellipse(f.x, y - h / 2, 5, h / 2 + 2, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = "#ffea00"; ctx.beginPath(); ctx.ellipse(f.x, y - h / 3, 2.5, h / 3, 0, 0, 7); ctx.fill();
+  });
+
+  // projectiles
+  G.proj.forEach(pr => {
+    if (pr.trail.length > 2) {
+      ctx.strokeStyle = th.stars ? "rgba(255,255,255,.35)" : "rgba(255,255,255,.6)"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(pr.trail[0], pr.trail[1]);
+      for (let i = 2; i < pr.trail.length; i += 2) ctx.lineTo(pr.trail[i], pr.trail[i + 1]);
+      ctx.lineTo(pr.x, pr.y); ctx.stroke();
+    }
+    if (pr.y < 0) { // off the top: show a marker
+      ctx.fillStyle = pr.color === "#222" ? "#fff" : pr.color;
+      ctx.beginPath(); ctx.moveTo(pr.x, 4); ctx.lineTo(pr.x - 8, 18); ctx.lineTo(pr.x + 8, 18); ctx.fill();
+      return;
+    }
+    ctx.fillStyle = pr.color; ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(pr.x, pr.y, pr.size, 0, 7); ctx.fill(); ctx.stroke();
+    if (pr.kind === "homing") { ctx.fillStyle = "#ff5252"; ctx.beginPath(); ctx.arc(pr.x - pr.vx, pr.y - pr.vy, 3, 0, 7); ctx.fill(); }
+  });
+
+  // effects
+  G.effects.forEach(e => {
+    const t = e.life / e.max;
+    if (e.type === "boom") {
+      const r = e.r * (0.4 + 0.8 * Math.sqrt(t));
+      const gr = ctx.createRadialGradient(e.x, e.y, 0, e.x, e.y, r);
+      gr.addColorStop(0, `rgba(255,255,220,${1 - t})`); gr.addColorStop(.4, `rgba(255,190,40,${.9 * (1 - t)})`); gr.addColorStop(1, `rgba(255,60,0,0)`);
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(e.x, e.y, r, 0, 7); ctx.fill();
+      if (e.nuke && t < .5) { ctx.fillStyle = `rgba(255,255,255,${.6 - t * 1.2})`; ctx.fillRect(-100, -100, W + 200, H + 200); }
+    } else if (e.type === "beam") {
+      ctx.strokeStyle = e.color; ctx.globalAlpha = 1 - t; ctx.lineWidth = 10 * (1 - t) + 2; ctx.shadowColor = e.color; ctx.shadowBlur = 20;
+      ctx.beginPath(); ctx.moveTo(e.x1, e.y1); ctx.lineTo(e.x2, e.y2); ctx.stroke();
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 3 * (1 - t) + 1; ctx.stroke();
+      ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+    }
+  });
+  G.parts.forEach(pt => { ctx.globalAlpha = Math.max(0, pt.life / pt.max); ctx.fillStyle = pt.color; ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.size, 0, 7); ctx.fill(); });
+  ctx.globalAlpha = 1;
+
+  // floating score text
+  ctx.textAlign = "center"; ctx.font = "28px 'Lilita One', sans-serif";
+  G.texts.forEach(t => { ctx.globalAlpha = 1 - Math.max(0, t.life - 60) / 30; ctx.lineWidth = 5; ctx.strokeStyle = "#000"; ctx.strokeText(t.txt, t.x, t.y); ctx.fillStyle = t.color; ctx.fillText(t.txt, t.x, t.y); });
+  ctx.globalAlpha = 1;
+}
+
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function mix(a, b, f) {
+  const p = h => parseInt(h.slice(1), 16), A = p(a), B = p(b);
+  const ch = s => Math.round(((A >> s) & 255) * (1 - f) + ((B >> s) & 255) * f);
+  return "#" + ((1 << 24) | (ch(16) << 16) | (ch(8) << 8) | ch(0)).toString(16).slice(1);
+}
+function shade(hex, f) {
+  if (hex[0] !== "#") return hex;
+  const n = parseInt(hex.slice(1), 16), t = f < 0 ? 0 : 255, a = Math.abs(f);
+  const c = [n >> 16, (n >> 8) & 255, n & 255].map(v => Math.round(v + (t - v) * a));
+  return `rgb(${c[0]},${c[1]},${c[2]})`;
+}
+function drawTank(t) {
+  const x = t.x, y = t.y, tilt = tankTilt(t);
+  const base = t.flash % 4 >= 2 ? "#ffffff" : mix(t.color, "#3f4a2c", 0.28);   // player colour, toned toward army paint
+  // ground shadow
+  ctx.fillStyle = "rgba(0,0,0,.28)"; ctx.beginPath(); ctx.ellipse(x, y + 1, 24, 4, tilt, 0, 7); ctx.fill();
+  // gun barrel with a muzzle brake
+  const a = t.angle * DEG, pv = turretPivot(t), dx = Math.cos(a), dy = -Math.sin(a);
+  ctx.lineCap = "butt";
+  ctx.strokeStyle = "#2f3236"; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.moveTo(pv.x, pv.y); ctx.lineTo(pv.x + dx * 27, pv.y + dy * 27); ctx.stroke();
+  ctx.strokeStyle = "rgba(255,255,255,.22)"; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(pv.x + dy * 1.6, pv.y - dx * 1.6); ctx.lineTo(pv.x + dx * 22 + dy * 1.6, pv.y + dy * 22 - dx * 1.6); ctx.stroke();
+  ctx.strokeStyle = "#1c1d20"; ctx.lineWidth = 8.5;
+  ctx.beginPath(); ctx.moveTo(pv.x + dx * 22, pv.y + dy * 22); ctx.lineTo(pv.x + dx * 27, pv.y + dy * 27); ctx.stroke();
+
+  ctx.save(); ctx.translate(x, y); ctx.rotate(tilt);
+  const facingLeft = t.angle > 90 || t.angle < -90;
+  if (facingLeft) ctx.scale(-1, 1);   // the sloped front points the way the gun aims
+  // track belt
+  let gr = ctx.createLinearGradient(0, -10, 0, 0); gr.addColorStop(0, "#55585c"); gr.addColorStop(1, "#18191b");
+  ctx.fillStyle = gr; rr(-22, -10, 44, 10, 5); ctx.fill();
+  ctx.strokeStyle = "rgba(0,0,0,.55)"; ctx.lineWidth = 1;
+  const off = (t.x * 0.8) % 3;
+  ctx.beginPath();
+  for (let i = -20 + off; i <= 20; i += 3) { ctx.moveTo(i, -10); ctx.lineTo(i, -8.6); ctx.moveTo(i, 0); ctx.lineTo(i, -1.4); }
+  ctx.stroke();
+  // road wheels and sprockets
+  [-17, -8.5, 0, 8.5, 17].forEach((wx, i) => {
+    const rad = i === 0 || i === 4 ? 3.3 : 3.8;
+    ctx.fillStyle = "#74787d"; ctx.beginPath(); ctx.arc(wx, -5, rad, 0, 7); ctx.fill();
+    ctx.fillStyle = "#3b3e42"; ctx.beginPath(); ctx.arc(wx, -5, rad * 0.45, 0, 7); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.3)"; ctx.beginPath(); ctx.arc(wx - 1, -6.2, rad * 0.35, 0, 7); ctx.fill();
+  });
+  // hull with sloped front armour
+  gr = ctx.createLinearGradient(0, -18, 0, -8); gr.addColorStop(0, shade(base, .3)); gr.addColorStop(.5, base); gr.addColorStop(1, shade(base, -.45));
+  ctx.fillStyle = gr; ctx.strokeStyle = "rgba(0,0,0,.5)"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(-23, -10); ctx.lineTo(-20, -17); ctx.lineTo(15, -17); ctx.lineTo(24, -11); ctx.lineTo(23, -9); ctx.lineTo(-22, -9); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.beginPath(); ctx.moveTo(-19, -16.3); ctx.lineTo(14.5, -16.3); ctx.stroke();
+  ctx.strokeStyle = "rgba(0,0,0,.3)"; ctx.beginPath(); ctx.moveTo(-21, -12); ctx.lineTo(22, -12); ctx.stroke();
+  // turret
+  gr = ctx.createRadialGradient(-4, -24, 1, 0, -19, 14); gr.addColorStop(0, shade(base, .45)); gr.addColorStop(.6, base); gr.addColorStop(1, shade(base, -.4));
+  ctx.fillStyle = gr; ctx.strokeStyle = "rgba(0,0,0,.5)";
+  ctx.beginPath(); ctx.moveTo(-12, -17); ctx.lineTo(-9, -23); ctx.quadraticCurveTo(0, -28, 9, -23); ctx.lineTo(12, -17); ctx.closePath(); ctx.fill(); ctx.stroke();
+  // commander's hatch and antenna
+  ctx.fillStyle = shade(base, -.35); ctx.beginPath(); ctx.ellipse(-3, -25, 3.6, 1.6, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = "#222"; ctx.lineWidth = 0.9; ctx.beginPath(); ctx.moveTo(-9, -22); ctx.lineTo(-13, -38); ctx.stroke();
+  ctx.restore();
+  // name + turn marker
+  ctx.textAlign = "center"; ctx.font = "15px Nunito, sans-serif"; ctx.fillStyle = "#fff"; ctx.strokeStyle = "rgba(0,0,0,.7)"; ctx.lineWidth = 3;
+  const ny = Math.max(16, y - 50);
+  ctx.strokeText(t.name, x, ny); ctx.fillText(t.name, x, ny);
+  if (t.idx === G.turn && (G.state === "aim" || G.state === "banner")) {
+    const by = ny - 22 + Math.sin(G.frame / 8) * 4;
+    ctx.fillStyle = "#ffcc29"; ctx.beginPath(); ctx.moveTo(x, by + 10); ctx.lineTo(x - 8, by); ctx.lineTo(x + 8, by); ctx.fill();
+  }
+}
+
+/* ---------------- HUD ---------------- */
+function hudScores() {
+  G.players.forEach((p, i) => {
+    const el = $("ps" + i);
+    el.querySelector(".dot").style.background = p.color;
+    el.querySelector(".nm").textContent = p.name;
+    el.querySelector(".sc").textContent = p.score;
+    el.querySelector(".sc").style.color = p.color;
+    el.querySelector(".left").textContent = `${p.weapons.length} shot${p.weapons.length === 1 ? "" : "s"} left`;
+    el.classList.toggle("turn", i === G.turn && G.state !== "over");
+  });
+  const w = G.wind;
+  $("windTxt").textContent = w === 0 ? "No wind" : `Wind ${w < 0 ? "◀ " : ""}${Math.abs(w)}${w > 0 ? " ▶" : ""}`;
+  const f = $("windFill"), pct = Math.abs(w) * 5;
+  f.style.left = w < 0 ? (50 - pct) + "%" : "50%"; f.style.width = pct + "%";
+}
+function hudAim() {
+  const p = cur();
+  $("aVal").textContent = Math.round(p.angle > 90 ? 180 - p.angle : p.angle) + "°";
+  $("pVal").textContent = Math.round(p.power);
+  $("mVal").textContent = p.moves;
+}
+function hudPaint() {
+  if (!G) return;
+  const p = cur();
+  const human = !p.isAI;
+  const hud = $("hud");
+  hud.classList.toggle("off", !(G.state === "aim" && human));
+  hud.classList.toggle("ai", p.isAI && (G.state === "aim" || G.state === "banner"));
+  const id = p.weapons[p.sel];
+  const wb = $("wBtn");
+  if (id) { wb.querySelector(".ic").textContent = WEAPONS[id].icon; wb.querySelector(".nm").innerHTML = `${WEAPONS[id].name}<small>${p.sel + 1} of ${p.weapons.length}</small>`; }
+  else { wb.querySelector(".ic").textContent = "—"; wb.querySelector(".nm").innerHTML = "No weapons"; }
+  $("mLeft").disabled = $("mRight").disabled = p.moves <= 0;
+  hudAim(); hudScores();
+}
+
+function canAct() { return G && screen === "battle" && !paused && G.state === "aim" && !cur().isAI; }
+function changeAngle(d) { if (!canAct()) return; const p = cur(); p.angle = clamp(p.angle + (p.angle > 90 ? -d : d), -30, 210); hudAim(); }
+function rotate(d) { if (!canAct()) return; const p = cur(); p.angle = clamp(p.angle + d, -30, 210); hudAim(); }
+function changePower(d) { if (!canAct()) return; const p = cur(); p.power = clamp(p.power + d, 5, 100); hudAim(); }
+function cycleWeapon(d) { if (!canAct()) return; const p = cur(); if (!p.weapons.length) return; p.sel = (p.sel + d + p.weapons.length) % p.weapons.length; Sound.click(); hudPaint(); }
+function move(d) {
+  if (!canAct()) return; const p = cur();
+  if (p.moves <= 0 || p.moveTo !== null) return;
+  p.moves--; p.moveTo = clamp(p.x + d * 50, 20, W - 20); Sound.tone(80, 120, 0.6, "sawtooth", 0.05); hudPaint();
+}
+function holdBtn(el, fn) {
+  let t1, t2;
+  const stop = () => { clearTimeout(t1); clearInterval(t2); };
+  el.addEventListener("pointerdown", e => { e.preventDefault(); stop(); fn(); t1 = setTimeout(() => { t2 = setInterval(fn, 40); }, 320); });
+  ["pointerup", "pointerleave", "pointercancel"].forEach(ev => el.addEventListener(ev, stop));
+}
+holdBtn($("aUp"), () => changeAngle(1)); holdBtn($("aDown"), () => changeAngle(-1));
+holdBtn($("pUp"), () => changePower(1)); holdBtn($("pDown"), () => changePower(-1));
+$("wPrev").onclick = () => cycleWeapon(-1); $("wNext").onclick = () => cycleWeapon(1);
+$("mLeft").onclick = () => move(-1); $("mRight").onclick = () => move(1);
+$("fireBtn").onclick = () => { if (canAct()) fire(); };
+$("wBtn").onclick = () => {
+  if (!canAct()) return;
+  const p = cur();
+  $("myWeapons").innerHTML = p.weapons.map((id, i) => cardHTML(id, "button", `data-i="${i}" style="border-color:${i === p.sel ? "var(--accent)" : "transparent"}"`)).join("");
+  $("myWeapons").querySelectorAll(".wcard").forEach(b => b.onclick = () => { p.sel = +b.dataset.i; Sound.click(); $("weaponOv").classList.remove("show"); hudPaint(); });
+  $("weaponOv").classList.add("show");
+};
+$("closeWeapons").onclick = () => $("weaponOv").classList.remove("show");
+
+// Touch / mouse aiming on the battlefield
+function aimAt(e) {
+  const r = cv.getBoundingClientRect();
+  const wx = (e.clientX - r.left - view.ox) / view.s, wy = (e.clientY - r.top - view.oy) / view.s;
+  const p = cur(), dx = wx - p.x, dy = (p.y - 14) - wy;
+  let ang = Math.atan2(dy, dx) / DEG; if (ang < -90) ang += 360;
+  p.angle = clamp(Math.round(ang), -30, 210);
+  p.power = clamp(Math.round(Math.hypot(dx, dy) / 3.2), 5, 100);
+  hudAim();
+}
+cv.addEventListener("pointerdown", e => { if (!canAct()) return; G.drag = true; cv.setPointerCapture(e.pointerId); aimAt(e); });
+cv.addEventListener("pointermove", e => { if (G && G.drag && canAct()) aimAt(e); });
+["pointerup", "pointercancel"].forEach(ev => cv.addEventListener(ev, () => { if (G) G.drag = false; }));
+
+document.addEventListener("keydown", e => {
+  if (screen !== "battle" || !G) return;
+  if (e.key === "p" || e.key === "P" || e.key === "Escape") { e.preventDefault(); setPause(!paused); return; }
+  const fine = e.shiftKey ? 0.25 : 1;
+  const map = {
+    ArrowLeft: () => rotate(fine), ArrowRight: () => rotate(-fine),
+    ArrowUp: () => changePower(fine), ArrowDown: () => changePower(-fine),
+    " ": () => canAct() && fire(), Enter: () => canAct() && fire(),
+    a: () => move(-1), A: () => move(-1), d: () => move(1), D: () => move(1),
+    q: () => cycleWeapon(-1), Q: () => cycleWeapon(-1), e: () => cycleWeapon(1), E: () => cycleWeapon(1),
+  };
+  if (map[e.key]) { e.preventDefault(); map[e.key](); }
+});
+
+/* ---------------- Pause / results ---------------- */
+function setPause(v) {
+  paused = v; $("pauseOv").classList.toggle("show", v);
+  refreshSoundBtns();
+}
+$("pauseBtn").onclick = () => { Sound.click(); setPause(true); };
+$("resumeBtn").onclick = () => { Sound.click(); setPause(false); };
+$("restartBtn").onclick = () => { Sound.click(); setPause(false); startBattle(G.cfg, G.cfgPicks); };
+$("quitBtn").onclick = () => { Sound.click(); setPause(false); G = null; show("title"); };
+
+function showResults() {
+  const [a, b] = G.players;
+  const tie = a.score === b.score;
+  const w = a.score > b.score ? a : b;
+  $("winTxt").innerHTML = tie ? "It's a tie!" : `${esc(w.name)} wins!`;
+  $("winTxt").style.color = tie ? "var(--accent)" : w.color;
+  $("statBox").innerHTML = G.players.map(p => `
+    <div class="stat" style="border-color:${p.color}">
+      <h3 style="color:${p.color}">${esc(p.name)}</h3>
+      <div class="big">${p.score}</div>
+      <div>${p.hits} hit${p.hits === 1 ? "" : "s"} · best shot ${p.best}</div>
+    </div>`).join("");
+  show("results");
+  Sound.win();
+  for (let i = 0; i < 80; i++) {
+    const c = document.createElement("div");
+    c.className = "confetti";
+    c.style.left = rand(0, 100) + "vw";
+    c.style.background = [w.color, "#ffcc29", "#fff", "#40a9ff", "#3ddc84"][i % 5];
+    c.style.animationDuration = rand(2, 4.5) + "s";
+    c.style.animationDelay = rand(0, 1.5) + "s";
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 6500);
+  }
+}
+$("rematchBtn").onclick = () => { Sound.click(); openDraft(G.cfg); };
+
+/* ---------------- Main loop ---------------- */
+let last = performance.now(), acc = 0;
+function loop(ts) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(100, ts - last); last = ts;
+  if (!G || screen !== "battle") return;
+  if (!paused) { acc += dt; while (acc >= 1000 / 60) { update(); acc -= 1000 / 60; if (screen !== "battle") return; } }
+  render();
+}
+requestAnimationFrame(loop);
+
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 // Keeps Tank Clash working offline once it has been opened.
 // Change VERSION whenever the game's files change, so devices pick up the new copy.
-const VERSION = "tank-clash-v1";
+const VERSION = "tank-clash-v2";
 const FILES = ["./", "index.html", "manifest.json", "apple-touch-icon.png", "icon-512.png"];
 
 self.addEventListener("install", e => {
